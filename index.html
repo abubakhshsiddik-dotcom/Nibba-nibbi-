@@ -36,7 +36,8 @@ button{padding:0 18px;font-size:16px;border:0;border-radius:24px;background:#3b2
 <input id="msg" placeholder="Message likho" autocomplete="off">
 <button>Bhejo</button>
 </form>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.onerror = m => alert(m);</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" onerror="alert('Library load nahi hui')"></script>
 <script>
 const id = String(Math.floor(100000 + Math.random() * 900000));
 const peer = new Peer('merichat-' + id);
@@ -58,4 +59,56 @@ function use(c) {
 peer.on('open', () => { my.textContent = id; say('Code dost ko bhejo, ya uska code daalo'); });
 peer.on('connection', c => {
   if (conn && conn.open) return c.close();
-  if (con
+  if (confirm('Koi judna chahta hai. Allow karein?')) use(c); else c.close();
+});
+peer.on('error', e => say('Nahi juda (' + e.type + '). Code check karke dobara try karo'));
+join.onsubmit = e => {
+  e.preventDefault();
+  if (!code.value.trim()) return;
+  say('Jod rahe hain...');
+  use(peer.connect('merichat-' + code.value.trim()));
+};
+f.onsubmit = e => {
+  e.preventDefault();
+  const t = msg.value.trim();
+  if (!t) return;
+  if (!conn || !conn.open) return say('Pehle dost se judo');
+  conn.send(t);
+  show(t, true);
+  msg.value = '';
+};
+let call, stream;
+function stop() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  if (call) { const c = call; call = null; c.close(); }
+  video.hidden = true;
+}
+const self_ = document.getElementById('self');
+async function camera() {
+  stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  self_.srcObject = stream;
+  video.hidden = false;
+  return stream;
+}
+function watch(c) {
+  call = c;
+  c.on('stream', s => them.srcObject = s);
+  c.on('close', stop);
+}
+vc.onclick = async () => {
+  if (!conn || !conn.open) return say('Pehle dost se judo');
+  if (call) return;
+  try { watch(peer.call(conn.peer, await camera())); }
+  catch (e) { stop(); say('Camera/mic allow karo'); }
+};
+peer.on('call', async c => {
+  if (call || !conn || c.peer !== conn.peer || !confirm('Video call aa rahi hai. Uthayein?')) return c.close();
+  try { const s = await camera(); watch(c); c.answer(s); }
+  catch (e) { stop(); c.close(); say('Camera/mic allow karo'); }
+});
+end.onclick = () => { if (conn && conn.open) conn.send({ end: true }); stop(); };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
