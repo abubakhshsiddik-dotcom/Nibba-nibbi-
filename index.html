@@ -39,8 +39,25 @@ button{padding:0 18px;font-size:16px;border:0;border-radius:24px;background:#3b2
 <script>window.onerror = m => alert(m);</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" onerror="alert('Library load nahi hui')"></script>
 <script>
-const id = String(Math.floor(100000 + Math.random() * 900000));
-const peer = new Peer('merichat-' + id);
+// Yahan quotes ke andar apna Metered wala link daalo
+const TURN_URL = '';
+
+(async () => {
+let id;
+try { id = localStorage.getItem('myid'); } catch (e) {}
+if (!id) {
+  id = String(Math.floor(10000000 + Math.random() * 90000000));
+  try { localStorage.setItem('myid', id); } catch (e) {}
+}
+let options;
+if (TURN_URL) {
+  try {
+    const r = await fetch(TURN_URL);
+    if (!r.ok) throw new Error();
+    options = { config: { iceServers: await r.json() } };
+  } catch (e) { alert('TURN link galat hai ya band hai'); }
+}
+const peer = new Peer('merichat-' + id, options);
 let conn;
 function show(text, me) {
   const p = document.createElement('p');
@@ -53,14 +70,14 @@ function say(t) { document.getElementById('status').textContent = t; }
 function use(c) {
   conn = c;
   c.on('open', () => say('Dost jud gaya ✅'));
-  c.on('iceStateChanged', s => { if (!c.open) say('Status: ' + s); });
+  c.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected') say('Connection toot gaya (' + s + ')'); });
   c.on('data', d => d && d.end ? stop() : show(String(d), false));
   c.on('close', () => say('Dost chala gaya'));
 }
 peer.on('open', () => { my.textContent = id; say('Code dost ko bhejo, ya uska code daalo'); });
 peer.on('connection', c => {
   if (conn && conn.open) return c.close();
-  use(c);
+  if (confirm('Koi judna chahta hai. Allow karein?')) use(c); else c.close();
 });
 peer.on('error', e => say('Nahi juda (' + e.type + '). Code check karke dobara try karo'));
 join.onsubmit = e => {
@@ -110,6 +127,7 @@ peer.on('call', async c => {
 });
 end.onclick = () => { if (conn && conn.open) conn.send({ end: true }); stop(); };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();
 </script>
 </body>
 </html>
