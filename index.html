@@ -53,13 +53,14 @@ function say(t) { document.getElementById('status').textContent = t; }
 function use(c) {
   conn = c;
   c.on('open', () => say('Dost jud gaya ✅'));
+  c.on('iceStateChanged', s => { if (!c.open) say('Status: ' + s); });
   c.on('data', d => d && d.end ? stop() : show(String(d), false));
   c.on('close', () => say('Dost chala gaya'));
 }
 peer.on('open', () => { my.textContent = id; say('Code dost ko bhejo, ya uska code daalo'); });
 peer.on('connection', c => {
   if (conn && conn.open) return c.close();
-  if (confirm('Koi judna chahta hai. Allow karein?')) use(c); else c.close();
+  use(c);
 });
 peer.on('error', e => say('Nahi juda (' + e.type + '). Code check karke dobara try karo'));
 join.onsubmit = e => {
