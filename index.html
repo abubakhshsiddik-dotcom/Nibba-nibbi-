@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2a8c">
+<link rel="manifest" href="manifest.json">
+<title>Meri Chat App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:sans-serif;background:#f1effa;color:#17132b}
+header{background:#3b2a8c;color:#fff;padding:16px;font-size:20px;font-weight:bold}
+#chat{flex:1;overflow-y:auto;padding:12px}
+#chat p{width:fit-content;max-width:80%;margin:0 0 8px auto;padding:10px 14px;background:#ffd85c;border-radius:16px 16px 4px 16px;overflow-wrap:anywhere}
+form{display:flex;gap:8px;padding:10px}
+input{flex:1;min-width:0;padding:12px;font-size:16px;border:1px solid #bbb;border-radius:24px}
+button{padding:0 20px;font-size:16px;border:0;border-radius:24px;background:#3b2a8c;color:#fff}
+</style>
+</head>
+<body>
+<header>Meri Chat App</header>
+<div id="chat"></div>
+<form id="f">
+<input id="msg" placeholder="Message likho" autocomplete="off">
+<button>Bhejo</button>
+</form>
+<script>
+let list = [];
+try { list = JSON.parse(localStorage.getItem('chat')) || []; } catch (e) {}
+function show(text) {
+  const p = document.createElement('p');
+  p.textContent = text;
+  chat.appendChild(p);
+  chat.scrollTop = chat.scrollHeight;
+}
+list.forEach(show);
+f.onsubmit = e => {
+  e.preventDefault();
+  const text = msg.value.trim();
+  if (!text) return;
+  list.push(text);
+  try { localStorage.setItem('chat', JSON.stringify(list)); } catch (e) {}
+  show(text);
+  msg.value = '';
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
